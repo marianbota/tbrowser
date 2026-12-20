@@ -5,6 +5,7 @@ edition = "2021"
 description = "Run an unmodified Wayland browser inside a KGP- or Sixel-capable terminal"
 license = "MIT"
 readme = "README.md"
+repository = "https://github.com/marianbota/tbrowser"
 keywords = ["browser", "terminal", "wayland", "kitty", "sixel"]
 categories = ["command-line-utilities", "web-programming"]
 

@@ -58,7 +58,7 @@ install -m 0644 "$REPO_ROOT/README.md" "$STAGE/usr/share/doc/${PKG_NAME}/README.
 cat > "$STAGE/usr/share/doc/${PKG_NAME}/copyright" <<'EOF'
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: tbrowser
-Source: https://github.com/tbrowser/tbrowser
+Source: https://github.com/marianbota/tbrowser
 
 Files: *
 Copyright: 2026 Marian Bota
@@ -95,6 +95,7 @@ Priority: optional
 Architecture: ${DEB_ARCH}
 Installed-Size: ${INSTALLED_SIZE}
 Maintainer: Marian Bota <marian.bota@gmail.com>
+Homepage: https://github.com/marianbota/tbrowser
 Depends: libc6, libxkbcommon0, xkb-data
 Recommends: chromium | firefox | firefox-esr | epiphany-browser
 Description: Terminal-native Wayland web browser wrapper (KGP and Sixel)
