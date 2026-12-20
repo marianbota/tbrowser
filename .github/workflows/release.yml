@@ -135,4 +135,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" dist/*.deb dist/SHA256SUMS.txt --generate-notes
+          gh release create "${GITHUB_REF_NAME}" dist/*.deb dist/SHA256SUMS.txt --repo "${GITHUB_REPOSITORY}" --generate-notes
