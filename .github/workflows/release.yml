@@ -83,6 +83,7 @@ jobs:
             build-essential \
             pkg-config \
             "${{ matrix.gcc_pkg }}" \
+            "libc6-dev-${{ matrix.deb_arch }}-cross" \
             "libxkbcommon-dev:${{ matrix.deb_arch }}"
 
       - name: Install Rust toolchain
