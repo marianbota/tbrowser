@@ -101,8 +101,8 @@ jobs:
       - name: Build Debian package
         run: |
           ./scripts/build-deb.sh "target/${{ matrix.rust_target }}/release/tbrowser" "${{ matrix.deb_arch }}" dist
-          dpkg-deb --info "dist/tbrowser_*_${{ matrix.deb_arch }}.deb"
-          dpkg-deb --contents "dist/tbrowser_*_${{ matrix.deb_arch }}.deb"
+          dpkg-deb --info dist/tbrowser_*_"${{ matrix.deb_arch }}".deb
+          dpkg-deb --contents dist/tbrowser_*_"${{ matrix.deb_arch }}".deb
 
       - uses: actions/upload-artifact@v4
         with:
