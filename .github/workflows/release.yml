@@ -1,0 +1,137 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-amd64:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxkbcommon-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build release binary (amd64)
+        run: |
+          cargo build --release --locked --target x86_64-unknown-linux-gnu
+          strip target/x86_64-unknown-linux-gnu/release/tbrowser
+
+      - name: Build Debian package
+        run: |
+          ./scripts/build-deb.sh target/x86_64-unknown-linux-gnu/release/tbrowser amd64 dist
+          dpkg-deb --info dist/tbrowser_*_amd64.deb
+          dpkg-deb --contents dist/tbrowser_*_amd64.deb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb-amd64
+          path: dist/*.deb
+
+  build-debian12-cross:
+    runs-on: ubuntu-latest
+    container: debian:bookworm
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - deb_arch: arm64
+            rust_target: aarch64-unknown-linux-gnu
+            gcc_pkg: gcc-aarch64-linux-gnu
+            linker: aarch64-linux-gnu-gcc
+            strip_bin: aarch64-linux-gnu-strip
+            lib_dir: /usr/lib/aarch64-linux-gnu
+            cargo_linker_env: CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER
+          - deb_arch: i386
+            rust_target: i686-unknown-linux-gnu
+            gcc_pkg: gcc-i686-linux-gnu
+            linker: i686-linux-gnu-gcc
+            strip_bin: i686-linux-gnu-strip
+            lib_dir: /usr/lib/i386-linux-gnu
+            cargo_linker_env: CARGO_TARGET_I686_UNKNOWN_LINUX_GNU_LINKER
+          - deb_arch: armhf
+            rust_target: armv7-unknown-linux-gnueabihf
+            gcc_pkg: gcc-arm-linux-gnueabihf
+            linker: arm-linux-gnueabihf-gcc
+            strip_bin: arm-linux-gnueabihf-strip
+            lib_dir: /usr/lib/arm-linux-gnueabihf
+            cargo_linker_env: CARGO_TARGET_ARMV7_UNKNOWN_LINUX_GNUEABIHF_LINKER
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install cross-compilation toolchain and target libxkbcommon
+        run: |
+          dpkg --add-architecture "${{ matrix.deb_arch }}"
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            curl \
+            ca-certificates \
+            build-essential \
+            pkg-config \
+            "${{ matrix.gcc_pkg }}" \
+            "libxkbcommon-dev:${{ matrix.deb_arch }}"
+
+      - name: Install Rust toolchain
+        run: |
+          curl https://sh.rustup.rs -sSf | sh -s -- -y --default-toolchain stable --target "${{ matrix.rust_target }}"
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Build release binary (${{ matrix.deb_arch }})
+        run: |
+          export "${{ matrix.cargo_linker_env }}=${{ matrix.linker }}"
+          export RUSTFLAGS="-L ${{ matrix.lib_dir }}"
+          cargo build --release --locked --target "${{ matrix.rust_target }}"
+          "${{ matrix.strip_bin }}" "target/${{ matrix.rust_target }}/release/tbrowser"
+
+      - name: Build Debian package
+        run: |
+          ./scripts/build-deb.sh "target/${{ matrix.rust_target }}/release/tbrowser" "${{ matrix.deb_arch }}" dist
+          dpkg-deb --info "dist/tbrowser_*_${{ matrix.deb_arch }}.deb"
+          dpkg-deb --contents "dist/tbrowser_*_${{ matrix.deb_arch }}.deb"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb-${{ matrix.deb_arch }}
+          path: dist/*.deb
+
+  release:
+    needs: [build-amd64, build-debian12-cross]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: deb-*
+          merge-multiple: true
+
+      - name: Generate checksums
+        run: |
+          cd dist
+          sha256sum *.deb > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tbrowser-debs
+          path: dist/*
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/*.deb dist/SHA256SUMS.txt --generate-notes

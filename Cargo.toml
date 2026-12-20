@@ -1,0 +1,31 @@
+[package]
+name = "tbrowser"
+version = "0.1.0"
+edition = "2021"
+description = "Run an unmodified Wayland browser inside a KGP- or Sixel-capable terminal"
+license = "MIT"
+readme = "README.md"
+keywords = ["browser", "terminal", "wayland", "kitty", "sixel"]
+categories = ["command-line-utilities", "web-programming"]
+
+[package.metadata.deb]
+maintainer = "Marian Bota <marian.bota@gmail.com>"
+depends = "libc6, libxkbcommon0, xkb-data"
+recommends = "chromium | firefox | firefox-esr | epiphany-browser"
+section = "web"
+priority = "optional"
+assets = [
+    ["target/release/tbrowser", "usr/bin/tbrowser", "755"],
+    ["README.md", "usr/share/doc/tbrowser/README.md", "644"],
+]
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+clap = { version = "4", features = ["derive"] }
+libc = "0.2"
+png = "0.17"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+wayland-protocols = { version = "0.32", features = ["server"] }
+wayland-server = "0.31"
